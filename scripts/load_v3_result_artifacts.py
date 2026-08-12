@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Optional
@@ -81,6 +82,62 @@ SENSOR_CSV_BY_TYPE: dict[str, str] = {
 
 # CSV 전체 스캔을 자산별로 반복하지 않기 위한 프로세스 내 캐시.
 _SENSOR_CACHE: dict[str, dict[str, list[dict]]] = {}
+_BASELINE_CACHE: dict[str, dict[str, dict]] = {}
+
+
+def _compute_sensor_baseline(sensor_csv: Path, asset_type: str) -> dict[str, dict]:
+    """sensor_csv 전체 유효 행 기준으로 센서별 기준선(mean, std, n)을 계산한다.
+
+    z_score 기준선은 MVP 기준으로 sensor CSV 전체 all_valid_rows다.
+    표준편차는 모집단 표준편차(÷n)를 사용한다.
+
+    Returns:
+        {sensor: {baseline_mean, baseline_std, baseline_n, baseline_reference}}
+    """
+    cache_key = str(sensor_csv)
+    if cache_key in _BASELINE_CACHE:
+        return _BASELINE_CACHE[cache_key]
+
+    SENSOR_COLS = SENSOR_COLS_BY_TYPE.get(asset_type, [])
+    csv_name = SENSOR_CSV_BY_TYPE.get(asset_type, sensor_csv.name)
+    baseline_reference = f"all_valid_rows {DATASET_VERSION} {csv_name}"
+
+    sensor_vals: dict[str, list[float]] = {s: [] for s in SENSOR_COLS}
+
+    if sensor_csv.exists():
+        with open(sensor_csv, newline="") as f:
+            for row in csv.DictReader(f):
+                for s in SENSOR_COLS:
+                    v = row.get(s)
+                    if v not in (None, "", "nan"):
+                        try:
+                            sensor_vals[s].append(float(v))
+                        except ValueError:
+                            pass
+
+    result: dict[str, dict] = {}
+    for s in SENSOR_COLS:
+        vals = sensor_vals[s]
+        n = len(vals)
+        if n == 0:
+            result[s] = {
+                "baseline_mean": None,
+                "baseline_std": None,
+                "baseline_n": 0,
+                "baseline_reference": baseline_reference,
+            }
+            continue
+        mean = sum(vals) / n
+        std = math.sqrt(sum((v - mean) ** 2 for v in vals) / n)
+        result[s] = {
+            "baseline_mean": round(mean, 6),
+            "baseline_std": round(std, 6),
+            "baseline_n": n,
+            "baseline_reference": baseline_reference,
+        }
+
+    _BASELINE_CACHE[cache_key] = result
+    return result
 
 
 def _index_sensor_csv(sensor_csv: Path) -> dict[str, list[dict]]:
@@ -129,14 +186,36 @@ def _load_sensor_window(
 def _build_sensor_evidence_from_window(
     rows: list[dict],
     asset_type: str = "compressor",
+    baseline: Optional[dict] = None,
 ) -> dict:
     """센서 창 레코드 → sensor_evidence 구조. 센서 목록은 자산 유형이 결정한다."""
     SENSOR_COLS = SENSOR_COLS_BY_TYPE.get(asset_type, SENSOR_COLS_BY_TYPE["compressor"])
     sensors_out: dict = {}
 
+    def _baseline_basis(s: str) -> dict:
+        """센서 s에 대한 baseline 필드를 반환한다. baseline이 없으면 빈 dict."""
+        if not baseline or s not in baseline:
+            return {}
+        bl = baseline[s]
+        return {
+            "baseline_mean": bl.get("baseline_mean"),
+            "baseline_std": bl.get("baseline_std"),
+            "baseline_n": bl.get("baseline_n"),
+            "baseline_reference": bl.get("baseline_reference"),
+        }
+
     if not rows:
         for s in SENSOR_COLS:
-            sensors_out[s] = {"mean_window": None, "z_score": None, "basis": None}
+            sensors_out[s] = {
+                "mean_window": None,
+                "z_score": None,
+                "basis": {
+                    "window_rows_for_sensor": 0,
+                    "relative_vibration_z": None,
+                    "reference": f"{DATASET_VERSION} {SENSOR_CSV_BY_TYPE.get(asset_type, '?')}",
+                    **_baseline_basis(s),
+                },
+            }
         return {
             "sensors": sensors_out,
             "window_rows": 0,
@@ -164,13 +243,25 @@ def _build_sensor_evidence_from_window(
                 rel_z = float(rows[-1].get("relative_vibration_z", 0))
             except (ValueError, TypeError):
                 rel_z = None
+
+        # z_score: (mean_window - baseline_mean) / baseline_std
+        z_score = None
+        if baseline and s in baseline and mean_val is not None:
+            bl = baseline[s]
+            bm = bl.get("baseline_mean")
+            bs = bl.get("baseline_std")
+            bn = bl.get("baseline_n", 0)
+            if bm is not None and bs and bn:
+                z_score = round((mean_val - bm) / bs, 4)
+
         sensors_out[s] = {
             "mean_window": round(mean_val, 4) if mean_val is not None else None,
-            "z_score": None,  # 전역 기준선 없음 — relative_vibration_z 대체 가능
+            "z_score": z_score,
             "basis": {
                 "window_rows_for_sensor": len(vals),
                 "relative_vibration_z": rel_z if s == "vibration_raw" else None,
                 "reference": f"{DATASET_VERSION} {SENSOR_CSV_BY_TYPE.get(asset_type, '?')}",
+                **_baseline_basis(s),
             },
         }
 
@@ -433,7 +524,8 @@ def result_artifact_to_evidence_package(
     sensor_rows: list[dict] = []
     if sensor_csv and asset_type in SENSOR_COLS_BY_TYPE:
         sensor_rows = _load_sensor_window(sensor_csv, asset_id, observed_at)
-        sensor_evidence = _build_sensor_evidence_from_window(sensor_rows, asset_type)
+        baseline = _compute_sensor_baseline(sensor_csv, asset_type)
+        sensor_evidence = _build_sensor_evidence_from_window(sensor_rows, asset_type, baseline)
     else:
         sensor_evidence = {
             "sensors": {},

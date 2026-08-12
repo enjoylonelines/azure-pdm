@@ -95,6 +95,11 @@ def _sensor_ko(code: str) -> str:
     """표시명. 매핑에 없으면 코드를 그대로 쓴다."""
     return SENSOR_KO.get(code, code)
 
+
+def _sensor_direction(code: str) -> str:
+    """센서 방향성. 매핑이 없는 v3 feature/raw 센서는 양방향 편차로 표시한다."""
+    return _SENSOR_DIRECTION.get(code, 'both')
+
 # 부품별 임계 (thresholds.json 에서 로드됨)
 # 센서별 배율이 달라(2.33~3.28) 직접 비교 대신 "임계 대비 초과 배수"로 정렬
 def _comp_threshold(comp: str) -> float:
@@ -130,6 +135,59 @@ def _no_data(type_: str, title: str, reason: str) -> dict:
             'text': f'[근거 부족: {reason}]', 'source_fields': []}
 
 
+def _normalized_pkg(pkg: dict) -> dict:
+    """v3 Evidence Package와 기존 Azure PdM Evidence Package의 얇은 호환층.
+
+    report_generator의 출력 책임은 역할별 문장 블록 생성이다. 그래서 여기서는
+    원본 의미를 새로 계산하지 않고, 필드명 차이와 누락 가능한 선택 근거만 맞춘다.
+    """
+    normalized = dict(pkg)
+    normalized['machine_id'] = pkg.get('machine_id') or pkg.get('asset_id') or 'unknown'
+    normalized['timestamp'] = pkg.get('timestamp') or pkg.get('observed_at') or ''
+
+    ec = pkg.get('error_context')
+    if not isinstance(ec, dict):
+        ec = {'available': False, 'count': 0, 'errors': []}
+    else:
+        ec = dict(ec)
+        ec.setdefault('available', True)
+        ec.setdefault('count', len(ec.get('errors') or []))
+        ec.setdefault('errors', [])
+    normalized['error_context'] = ec
+
+    pc = pkg.get('peer_comparison')
+    if not isinstance(pc, dict):
+        pc = {'error': 'not provided'}
+    normalized['peer_comparison'] = pc
+
+    flags = dict(pkg.get('status_flags') or {})
+    flags.setdefault(
+        'insufficient_data',
+        (pkg.get('sensor_evidence') or {}).get('window_rows', 0) == 0,
+    )
+    if 'no_prior_error' not in flags:
+        flags['no_prior_error'] = (
+            True if ec.get('available') and ec.get('count', 0) == 0 else None
+        )
+    flags.setdefault(
+        'multiple_candidates',
+        flags.get('multiple_risk_factors')
+        if flags.get('multiple_risk_factors') is not None
+        else len(pkg.get('component_hypotheses') or []) > 1,
+    )
+    normalized['status_flags'] = flags
+
+    mp = pkg.get('model_prediction')
+    if isinstance(mp, dict):
+        mp = dict(mp)
+        if 'available' not in mp and 'probability' in mp:
+            mp['available'] = True
+        normalized['model_prediction'] = mp
+
+    normalized.setdefault('component_hypotheses', [])
+    return normalized
+
+
 def _all_candidates(pkg: dict) -> list[dict]:
     """
     전 센서-부품 쌍을 "임계 대비 초과 배수(excess_ratio)" 내림차순 정렬.
@@ -145,7 +203,7 @@ def _all_candidates(pkg: dict) -> list[dict]:
         # 그런 도메인은 패키지의 component_hypotheses 를 직접 쓴다.
         if s not in _SENSOR_COMP:
             continue
-        direction = _SENSOR_DIRECTION[s]
+        direction = _sensor_direction(s)
         comp      = _SENSOR_COMP[s]
         threshold = _comp_threshold(comp)
         z         = sensors[s].get('z_score')
@@ -189,7 +247,36 @@ def _maintenance_entries(pkg: dict) -> dict:
     값이 dict 인 것만 실제 항목으로 본다.
     """
     maint = pkg.get('maintenance_context') or {}
-    return {k: v for k, v in maint.items() if isinstance(v, dict)}
+    if not isinstance(maint, dict):
+        return {}
+
+    if 'last_maintenance' in maint or 'maintenance_type' in maint:
+        basis = maint.get('basis') or {}
+        last = (
+            maint.get('last_maintenance')
+            or maint.get('completed_at')
+            or basis.get('completed_at')
+        )
+        mtype = maint.get('maintenance_type') or maint.get('type')
+        if mtype == 'failure_recovery':
+            mtype = 'reactive'
+        return {
+            'asset': {
+                'display_name': pkg.get('asset_id') or pkg.get('machine_id') or 'asset',
+                'last_replacement': last,
+                'days_elapsed': maint.get('days_elapsed'),
+                'type': mtype or 'unknown',
+                'basis': basis,
+            }
+        }
+
+    entries = {}
+    for k, v in maint.items():
+        if not isinstance(v, dict):
+            continue
+        if any(field in v for field in ('last_replacement', 'days_elapsed', 'type')):
+            entries[k] = v
+    return entries
 
 
 def _hypothesis_lines(pkg: dict) -> tuple[list[str], list[str]] | None:
@@ -217,7 +304,7 @@ def _hypothesis_lines(pkg: dict) -> tuple[list[str], list[str]] | None:
 
 def _mgr_executive_summary(pkg: dict) -> dict | None:
     flags   = pkg['status_flags']
-    hyps    = pkg['component_hypotheses']  # evidence_package z>=1.75
+    hyps    = pkg.get('component_hypotheses') or []  # evidence_package z>=1.75
     ec      = pkg.get('error_context') or {}
     err_cnt = ec.get('count', 0)
     err_available = ec.get('available', True)
@@ -233,13 +320,15 @@ def _mgr_executive_summary(pkg: dict) -> dict | None:
     else:
         n      = len(hyps)
         # 후보 표기는 도메인마다 다르다. 계통 코드가 없으면 기여 요인 이름을 쓴다.
+        uses_feature_hypotheses = 'component' not in hyps[0] and 'feature' in hyps[0]
         clist  = '·'.join(
             COMP_KO.get(h['component'], h['component']) if 'component' in h
             else str(h.get('feature', '?'))
             for h in hyps
         )
         plural = f"{n}건: " if n > 1 else ""
-        lines.append(f"임계 초과 센서 감지. 점검 후보 {plural}{clist}.")
+        prefix = "모델 기여 요인 감지" if uses_feature_hypotheses else "임계 초과 센서 감지"
+        lines.append(f"{prefix}. 점검 후보 {plural}{clist}.")
 
     if not err_available:
         lines.append("선행 경고 이벤트: 데이터 없음 (판정 불가).")
@@ -274,9 +363,9 @@ def _mgr_prior_error_status(pkg: dict) -> dict | None:
     희소성 수치는 데이터셋 종속이므로 `policy.prior_error_absent_note()` 에서
     받는다. 현재 데이터셋에서 측정되지 않았으면 수치 없이 사실만 적는다.
     """
-    if not pkg['status_flags']['no_prior_error']:
+    if not pkg['status_flags'].get('no_prior_error'):
         return None
-    if not pkg['component_hypotheses']:
+    if not (pkg.get('component_hypotheses') or []):
         return None  # 이상도 에러도 없음 → 정상
 
     lines = ["직전 24h 에러 이벤트: 없음"]
@@ -290,7 +379,11 @@ def _mgr_prior_error_status(pkg: dict) -> dict | None:
 
 
 def _mgr_error_conversion_risk(pkg: dict) -> dict | None:
-    errors = pkg['error_context']['errors']
+    ec = pkg['error_context']
+    if not ec.get('available', True):
+        return _no_data('error_conversion_risk', '에러 유형별 고장 전환 이력', 'not provided')
+
+    errors = ec['errors']
     if not errors:
         return None
 
@@ -327,7 +420,7 @@ def _mgr_component_candidates(pkg: dict) -> dict | None:
     excess_ratio = effective_z / comp_threshold 로 정렬
     (센서별 z-scale이 달라 z 직접 비교 공정하지 않음).
     """
-    if pkg['status_flags']['insufficient_data']:
+    if pkg['status_flags'].get('insufficient_data'):
         return _no_data('component_candidates', '부품 이상 후보', '데이터 불충분')
 
     # 센서→계통 매핑이 없는 도메인은 모델이 준 기여 요인을 그대로 쓴다
@@ -367,15 +460,16 @@ def _mgr_maintenance_status(pkg: dict) -> dict | None:
 
     for comp, info in maint.items():
         comp_ko = info.get('display_name') or COMP_KO.get(comp, comp)
-        if info['last_replacement'] is None:
+        if info.get('last_replacement') is None:
             lines.append(f"• {comp_ko}: 교체 이력 없음")
             source.append(f"maintenance_context.{comp}.last_replacement")
             continue
 
         dt    = info['last_replacement'][:10]
-        days  = info['days_elapsed']
-        mtype = '사후(reactive)' if info['type'] == 'reactive' else '예방(preventive)'
-        lines.append(f"• {comp_ko}: {dt} 교체 / {days:.0f}일 경과 / {mtype}")
+        days  = info.get('days_elapsed')
+        mtype = '사후(reactive)' if info.get('type') == 'reactive' else '예방(preventive)'
+        days_txt = f"{days:.0f}일 경과" if isinstance(days, (int, float)) else "경과일 미상"
+        lines.append(f"• {comp_ko}: {dt} 교체 / {days_txt} / {mtype}")
         source += [
             f"maintenance_context.{comp}.last_replacement",
             f"maintenance_context.{comp}.days_elapsed",
@@ -389,7 +483,7 @@ def _mgr_maintenance_status(pkg: dict) -> dict | None:
 
 
 def _mgr_data_quality(pkg: dict) -> dict | None:
-    if not pkg['status_flags']['insufficient_data']:
+    if not pkg['status_flags'].get('insufficient_data'):
         return None
     rows = pkg['sensor_evidence']['window_rows']
     text = f"24h 창 내 유효 데이터 {rows}행 (최소 기준 12행 미달). 신뢰도 낮음."
@@ -447,7 +541,7 @@ def _eng_sensor_deviation(pkg: dict) -> dict | None:
         if z is None:
             lines.append(f"  {_sensor_ko(s):4s}: z=N/A")
             continue
-        flag = _z_flag(z, _SENSOR_DIRECTION[s], s)
+        flag = _z_flag(z, _sensor_direction(s), s)
         lines.append(f"  {_sensor_ko(s):4s}: z={z:+.3f}  [{flag}]")
         source.append(f"sensor_evidence.sensors.{s}.z_score")
 
@@ -508,10 +602,16 @@ def _eng_component_candidates(pkg: dict) -> dict | None:
     전 센서-부품 쌍 — excess_ratio 순, 임계 미달 포함.
     방향 제약, z 값, 부품별 임계, 초과 배수를 함께 표기.
     """
-    if pkg['status_flags']['insufficient_data']:
+    if pkg['status_flags'].get('insufficient_data'):
         return _no_data('component_candidates', '부품 이상 후보', '데이터 불충분')
 
     cands   = _all_candidates(pkg)
+    if not cands:
+        fb = _hypothesis_lines(pkg)
+        if fb is None:
+            return _no_data('component_candidates', '부품 이상 후보', '후보 산출 근거 없음')
+        return _block('component_candidates', '부품 이상 후보', '\n'.join(fb[0]), fb[1])
+
     n_above = sum(1 for c in cands if c['above'])
 
     if n_above == 0:
@@ -547,12 +647,12 @@ def _eng_component_candidates(pkg: dict) -> dict | None:
 
 def _eng_prior_error_status(pkg: dict) -> dict | None:
     """선행 에러 없을 때만. 엔지니어용 — 기술적 표기."""
-    if not pkg['status_flags']['no_prior_error']:
+    if not pkg['status_flags'].get('no_prior_error'):
         return None
-    if not pkg['component_hypotheses']:
+    if not (pkg.get('component_hypotheses') or []):
         return None
 
-    hyps = pkg['component_hypotheses']
+    hyps = pkg.get('component_hypotheses') or []
     # 계통 코드가 없는 도메인에서는 기여 요인 이름을 쓴다.
     sensor_str = '·'.join(
         _sensor_ko(h['associated_sensor']) if 'associated_sensor' in h
@@ -571,8 +671,12 @@ def _eng_prior_error_status(pkg: dict) -> dict | None:
 
 
 def _eng_error_events(pkg: dict) -> dict | None:
-    errors = pkg['error_context']['errors']
-    count  = pkg['error_context']['count']
+    ec = pkg['error_context']
+    if not ec.get('available', True):
+        return _no_data('error_events', '직전 24h 에러 이벤트', 'not provided')
+
+    errors = ec['errors']
+    count  = ec['count']
 
     if count == 0:
         return _block('error_events', '직전 24h 에러 이벤트',
@@ -611,23 +715,22 @@ def _eng_maintenance_detail(pkg: dict) -> dict | None:
     for comp, info in maint.items():
         comp_ko = info.get('display_name') or COMP_KO.get(comp, comp)
 
-        if info['last_replacement'] is None:
+        if info.get('last_replacement') is None:
             lines.append(f"• {comp_ko}: 이력 없음")
             source.append(f"maintenance_context.{comp}.last_replacement")
             continue
 
         dt    = info['last_replacement'][:10]
-        days  = info['days_elapsed']
-        mtype = '사후(reactive)' if info['type'] == 'reactive' else '예방(preventive)'
-        basis = info['basis']
+        days  = info.get('days_elapsed')
+        mtype = '사후(reactive)' if info.get('type') == 'reactive' else '예방(preventive)'
+        basis = info.get('basis') or {}
 
         reactive_note = ''
         if isinstance(basis, dict) and basis.get('failure_within_24h_before_maint'):
             reactive_note = '  ← 교체 전 24h 내 고장 기록'
 
-        lines.append(
-            f"• {comp_ko}: {dt} / {days:.0f}일 경과 / {mtype}{reactive_note}"
-        )
+        days_txt = f"{days:.0f}일 경과" if isinstance(days, (int, float)) else "경과일 미상"
+        lines.append(f"• {comp_ko}: {dt} / {days_txt} / {mtype}{reactive_note}")
         source += [
             f"maintenance_context.{comp}.last_replacement",
             f"maintenance_context.{comp}.days_elapsed",
@@ -642,7 +745,7 @@ def _eng_maintenance_detail(pkg: dict) -> dict | None:
 
 
 def _eng_data_quality(pkg: dict) -> dict | None:
-    if not pkg['status_flags']['insufficient_data']:
+    if not pkg['status_flags'].get('insufficient_data'):
         return None
     rows = pkg['sensor_evidence']['window_rows']
     text = (
@@ -751,6 +854,7 @@ def generate_role_reports(pkg: dict) -> dict:
     Evidence Package → 매니저·엔지니어 리포트.
     억제 로직 없음. 사실 제시만.
     """
+    pkg = _normalized_pkg(pkg)
     manager_blocks  = [b for fn in _MANAGER_PIPELINE  if (b := fn(pkg)) is not None]
     engineer_blocks = [b for fn in _ENGINEER_PIPELINE if (b := fn(pkg)) is not None]
 
