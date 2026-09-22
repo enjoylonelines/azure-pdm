@@ -1,0 +1,647 @@
+{
+  "observation_days": 28.708333333333332,
+  "tables": [
+    {
+      "asset_type": "ALL",
+      "total_rows": 68208,
+      "failure_rows": 1793,
+      "base_rate_pct": 2.6287239033544454,
+      "grades": {
+        "alarm": {
+          "label": "알람",
+          "n": 2298,
+          "failure_rows": 882,
+          "no_failure_rows": 1416,
+          "failure_rate_pct": 38.38120104438642,
+          "capture_pct": 49.19129949804796,
+          "lift_vs_base": 14.600696937175176
+        },
+        "watch": {
+          "label": "관찰",
+          "n": 12041,
+          "failure_rows": 355,
+          "no_failure_rows": 11686,
+          "failure_rate_pct": 2.948260111286438,
+          "capture_pct": 19.799219185722254,
+          "lift_vs_base": 1.1215556367575312
+        },
+        "normal": {
+          "label": "정상",
+          "n": 53869,
+          "failure_rows": 556,
+          "no_failure_rows": 53313,
+          "failure_rate_pct": 1.0321335090682953,
+          "capture_pct": 31.00948131622978,
+          "lift_vs_base": 0.3926367115813178
+        }
+      }
+    },
+    {
+      "asset_type": "cnc",
+      "total_rows": 54567,
+      "failure_rows": 1313,
+      "base_rate_pct": 2.4062162112632177,
+      "grades": {
+        "alarm": {
+          "label": "알람",
+          "n": 1416,
+          "failure_rows": 727,
+          "no_failure_rows": 689,
+          "failure_rate_pct": 51.34180790960452,
+          "capture_pct": 55.36938309215537,
+          "lift_vs_base": 21.337154853034196
+        },
+        "watch": {
+          "label": "관찰",
+          "n": 8876,
+          "failure_rows": 201,
+          "no_failure_rows": 8675,
+          "failure_rate_pct": 2.2645335736818386,
+          "capture_pct": 15.308453922315307,
+          "lift_vs_base": 0.941118077038057
+        },
+        "normal": {
+          "label": "정상",
+          "n": 44275,
+          "failure_rows": 385,
+          "no_failure_rows": 43890,
+          "failure_rate_pct": 0.8695652173913043,
+          "capture_pct": 29.32216298552932,
+          "lift_vs_base": 0.3613828272459353
+        }
+      }
+    },
+    {
+      "asset_type": "compressor",
+      "total_rows": 13641,
+      "failure_rows": 480,
+      "base_rate_pct": 3.5188036067736967,
+      "grades": {
+        "alarm": {
+          "label": "알람",
+          "n": 882,
+          "failure_rows": 155,
+          "no_failure_rows": 727,
+          "failure_rate_pct": 17.573696145124718,
+          "capture_pct": 32.29166666666667,
+          "lift_vs_base": 4.994224773242631
+        },
+        "watch": {
+          "label": "관찰",
+          "n": 3165,
+          "failure_rows": 154,
+          "no_failure_rows": 3011,
+          "failure_rate_pct": 4.865718799368088,
+          "capture_pct": 32.083333333333336,
+          "lift_vs_base": 1.3827764612954188
+        },
+        "normal": {
+          "label": "정상",
+          "n": 9594,
+          "failure_rows": 171,
+          "no_failure_rows": 9423,
+          "failure_rate_pct": 1.7823639774859286,
+          "capture_pct": 35.625,
+          "lift_vs_base": 0.5065255628517824
+        }
+      }
+    }
+  ],
+  "assumptions": {
+    "unplanned_maintenance_hours": 5.42,
+    "planned_maintenance_hours": 0.5,
+    "saving_per_early_catch_hours": 4.92,
+    "watch_detection_rate": 1.0,
+    "watch_action_minutes": [
+      3,
+      5,
+      10
+    ],
+    "breakeven_multiples": {
+      "3": 98.39999999999999,
+      "5": 59.04,
+      "10": 29.52
+    },
+    "alarm_breakeven_ratio": 10.84,
+    "alarm_breakeven_difference": 9.84,
+    "model_status_cuts": {
+      "critical": 0.75,
+      "warning": 0.45,
+      "attention": 0.2
+    }
+  },
+  "watch_band": [
+    {
+      "lower_bound": 0.7,
+      "extra_captured": 1,
+      "extra_inspect_asset_days": 252,
+      "cumulative_marginal_cost": 252.0,
+      "inspect_per_day_total": 32.04644412191582,
+      "max_action_minutes": 1.1714285714285715,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.65,
+      "extra_captured": 1,
+      "extra_inspect_asset_days": 573,
+      "cumulative_marginal_cost": 573.0,
+      "inspect_per_day_total": 43.2278664731495,
+      "max_action_minutes": 0.5151832460732985,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.6,
+      "extra_captured": 2,
+      "extra_inspect_asset_days": 858,
+      "cumulative_marginal_cost": 429.0,
+      "inspect_per_day_total": 53.15529753265603,
+      "max_action_minutes": 0.6881118881118881,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.55,
+      "extra_captured": 3,
+      "extra_inspect_asset_days": 1200,
+      "cumulative_marginal_cost": 400.0,
+      "inspect_per_day_total": 65.06821480406386,
+      "max_action_minutes": 0.738,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.5,
+      "extra_captured": 3,
+      "extra_inspect_asset_days": 1514,
+      "cumulative_marginal_cost": 504.6666666666667,
+      "inspect_per_day_total": 76.00580551523949,
+      "max_action_minutes": 0.5849405548216644,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.45,
+      "extra_captured": 6,
+      "extra_inspect_asset_days": 1768,
+      "cumulative_marginal_cost": 294.6666666666667,
+      "inspect_per_day_total": 84.8534107402032,
+      "max_action_minutes": 1.0018099547511312,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.4,
+      "extra_captured": 7,
+      "extra_inspect_asset_days": 1983,
+      "cumulative_marginal_cost": 283.2857142857143,
+      "inspect_per_day_total": 92.34252539912917,
+      "max_action_minutes": 1.0420574886535552,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.35,
+      "extra_captured": 7,
+      "extra_inspect_asset_days": 2107,
+      "cumulative_marginal_cost": 301.0,
+      "inspect_per_day_total": 96.66182873730044,
+      "max_action_minutes": 0.9807308970099669,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.3,
+      "extra_captured": 7,
+      "extra_inspect_asset_days": 2181,
+      "cumulative_marginal_cost": 311.57142857142856,
+      "inspect_per_day_total": 99.23947750362845,
+      "max_action_minutes": 0.947455295735901,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.25,
+      "extra_captured": 7,
+      "extra_inspect_asset_days": 2212,
+      "cumulative_marginal_cost": 316.0,
+      "inspect_per_day_total": 100.31930333817127,
+      "max_action_minutes": 0.9341772151898734,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "lower_bound": 0.2,
+      "extra_captured": 7,
+      "extra_inspect_asset_days": 2228,
+      "cumulative_marginal_cost": 318.2857142857143,
+      "inspect_per_day_total": 100.87663280116111,
+      "max_action_minutes": 0.9274685816876121,
+      "viable": {
+        "3": false,
+        "5": false,
+        "10": false
+      }
+    }
+  ],
+  "watch_band_by_alarm": {
+    "0.75": [
+      {
+        "lower_bound": 0.7,
+        "extra_captured": 1,
+        "extra_inspect_asset_days": 252,
+        "cumulative_marginal_cost": 252.0,
+        "inspect_per_day_total": 32.04644412191582,
+        "max_action_minutes": 1.1714285714285715,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.65,
+        "extra_captured": 1,
+        "extra_inspect_asset_days": 573,
+        "cumulative_marginal_cost": 573.0,
+        "inspect_per_day_total": 43.2278664731495,
+        "max_action_minutes": 0.5151832460732985,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.6,
+        "extra_captured": 2,
+        "extra_inspect_asset_days": 858,
+        "cumulative_marginal_cost": 429.0,
+        "inspect_per_day_total": 53.15529753265603,
+        "max_action_minutes": 0.6881118881118881,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.55,
+        "extra_captured": 3,
+        "extra_inspect_asset_days": 1200,
+        "cumulative_marginal_cost": 400.0,
+        "inspect_per_day_total": 65.06821480406386,
+        "max_action_minutes": 0.738,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.5,
+        "extra_captured": 3,
+        "extra_inspect_asset_days": 1514,
+        "cumulative_marginal_cost": 504.6666666666667,
+        "inspect_per_day_total": 76.00580551523949,
+        "max_action_minutes": 0.5849405548216644,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.45,
+        "extra_captured": 6,
+        "extra_inspect_asset_days": 1768,
+        "cumulative_marginal_cost": 294.6666666666667,
+        "inspect_per_day_total": 84.8534107402032,
+        "max_action_minutes": 1.0018099547511312,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.4,
+        "extra_captured": 7,
+        "extra_inspect_asset_days": 1983,
+        "cumulative_marginal_cost": 283.2857142857143,
+        "inspect_per_day_total": 92.34252539912917,
+        "max_action_minutes": 1.0420574886535552,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.35,
+        "extra_captured": 7,
+        "extra_inspect_asset_days": 2107,
+        "cumulative_marginal_cost": 301.0,
+        "inspect_per_day_total": 96.66182873730044,
+        "max_action_minutes": 0.9807308970099669,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.3,
+        "extra_captured": 7,
+        "extra_inspect_asset_days": 2181,
+        "cumulative_marginal_cost": 311.57142857142856,
+        "inspect_per_day_total": 99.23947750362845,
+        "max_action_minutes": 0.947455295735901,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.25,
+        "extra_captured": 7,
+        "extra_inspect_asset_days": 2212,
+        "cumulative_marginal_cost": 316.0,
+        "inspect_per_day_total": 100.31930333817127,
+        "max_action_minutes": 0.9341772151898734,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.2,
+        "extra_captured": 7,
+        "extra_inspect_asset_days": 2228,
+        "cumulative_marginal_cost": 318.2857142857143,
+        "inspect_per_day_total": 100.87663280116111,
+        "max_action_minutes": 0.9274685816876121,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      }
+    ],
+    "0.90": [
+      {
+        "lower_bound": 0.85,
+        "extra_captured": 5,
+        "extra_inspect_asset_days": 126,
+        "cumulative_marginal_cost": 25.2,
+        "inspect_per_day_total": 11.808417997097242,
+        "max_action_minutes": 11.714285714285714,
+        "viable": {
+          "3": true,
+          "5": true,
+          "10": true
+        }
+      },
+      {
+        "lower_bound": 0.8,
+        "extra_captured": 5,
+        "extra_inspect_asset_days": 279,
+        "cumulative_marginal_cost": 55.8,
+        "inspect_per_day_total": 17.137880986937592,
+        "max_action_minutes": 5.290322580645162,
+        "viable": {
+          "3": true,
+          "5": true,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.75,
+        "extra_captured": 6,
+        "extra_inspect_asset_days": 455,
+        "cumulative_marginal_cost": 75.83333333333333,
+        "inspect_per_day_total": 23.268505079825836,
+        "max_action_minutes": 3.8927472527472533,
+        "viable": {
+          "3": true,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.7,
+        "extra_captured": 7,
+        "extra_inspect_asset_days": 707,
+        "cumulative_marginal_cost": 101.0,
+        "inspect_per_day_total": 32.04644412191582,
+        "max_action_minutes": 2.9227722772277227,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.65,
+        "extra_captured": 7,
+        "extra_inspect_asset_days": 1028,
+        "cumulative_marginal_cost": 146.85714285714286,
+        "inspect_per_day_total": 43.2278664731495,
+        "max_action_minutes": 2.0101167315175097,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.6,
+        "extra_captured": 8,
+        "extra_inspect_asset_days": 1313,
+        "cumulative_marginal_cost": 164.125,
+        "inspect_per_day_total": 53.15529753265603,
+        "max_action_minutes": 1.7986290936785987,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.55,
+        "extra_captured": 9,
+        "extra_inspect_asset_days": 1655,
+        "cumulative_marginal_cost": 183.88888888888889,
+        "inspect_per_day_total": 65.06821480406386,
+        "max_action_minutes": 1.6053172205438067,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.5,
+        "extra_captured": 9,
+        "extra_inspect_asset_days": 1969,
+        "cumulative_marginal_cost": 218.77777777777777,
+        "inspect_per_day_total": 76.00580551523949,
+        "max_action_minutes": 1.3493143727780599,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.45,
+        "extra_captured": 12,
+        "extra_inspect_asset_days": 2223,
+        "cumulative_marginal_cost": 185.25,
+        "inspect_per_day_total": 84.8534107402032,
+        "max_action_minutes": 1.5935222672064777,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.4,
+        "extra_captured": 13,
+        "extra_inspect_asset_days": 2438,
+        "cumulative_marginal_cost": 187.53846153846155,
+        "inspect_per_day_total": 92.34252539912917,
+        "max_action_minutes": 1.5740771123872026,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.35,
+        "extra_captured": 13,
+        "extra_inspect_asset_days": 2562,
+        "cumulative_marginal_cost": 197.07692307692307,
+        "inspect_per_day_total": 96.66182873730044,
+        "max_action_minutes": 1.4978922716627634,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.3,
+        "extra_captured": 13,
+        "extra_inspect_asset_days": 2636,
+        "cumulative_marginal_cost": 202.76923076923077,
+        "inspect_per_day_total": 99.23947750362845,
+        "max_action_minutes": 1.4558421851289833,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.25,
+        "extra_captured": 13,
+        "extra_inspect_asset_days": 2667,
+        "cumulative_marginal_cost": 205.15384615384616,
+        "inspect_per_day_total": 100.31930333817127,
+        "max_action_minutes": 1.4389201349831269,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      },
+      {
+        "lower_bound": 0.2,
+        "extra_captured": 13,
+        "extra_inspect_asset_days": 2683,
+        "cumulative_marginal_cost": 206.3846153846154,
+        "inspect_per_day_total": 100.87663280116111,
+        "max_action_minutes": 1.4303391725680208,
+        "viable": {
+          "3": false,
+          "5": false,
+          "10": false
+        }
+      }
+    ]
+  },
+  "two_grade": [
+    {
+      "boundary": 0.75,
+      "alarm": {
+        "n": 2298,
+        "failure_rows": 882,
+        "no_failure_rows": 1416,
+        "failure_rate_pct": 38.38120104438642,
+        "capture_pct": 49.19129949804796
+      },
+      "normal": {
+        "n": 65910,
+        "failure_rows": 911,
+        "no_failure_rows": 64999,
+        "failure_rate_pct": 1.3821878318919738,
+        "capture_pct": 50.80870050195203
+      },
+      "base_rate_pct": 2.6287239033544454
+    },
+    {
+      "boundary": 0.9,
+      "alarm": {
+        "n": 876,
+        "failure_rows": 636,
+        "no_failure_rows": 240,
+        "failure_rate_pct": 72.6027397260274,
+        "capture_pct": 35.4712771890686
+      },
+      "normal": {
+        "n": 67332,
+        "failure_rows": 1157,
+        "no_failure_rows": 66175,
+        "failure_rate_pct": 1.7183508584328402,
+        "capture_pct": 64.5287228109314
+      },
+      "base_rate_pct": 2.6287239033544454
+    }
+  ]
+}

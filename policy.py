@@ -12,8 +12,15 @@
 ## 데이터셋 종속 값 주의
 
 아래 `GRADE_FAILURE_RATE`는 **측정값**이다. 데이터셋이 바뀌면 다시 재야 한다.
-현재 값은 Azure PdM(결정 004, superseded) 기준이며 canonical v3.1에서는
-재측정되지 않았다. `MEASURED_ON` 으로 어느 데이터셋에서 잰 값인지 표시한다.
+`MEASURED_ON` 으로 어느 데이터셋에서 잰 값인지 표시하고,
+`CURRENT_DATASET` 과 다르면 함수들이 수치 대신 `None` 을 돌려준다.
+
+현재 값은 canonical v3.1 기준이다(2026-08-13 재측정으로 확인).
+`scripts/measure_grades_and_threshold_curve.py` 를 돌리면 재현된다 — 총 68,208행,
+기저율 2.63%, 표본 2,298 / 12,041 / 53,869 까지 아래 상수와 자릿수가 같다.
+
+`PRIOR_ERROR_ABSENT` 만 여전히 Azure PdM(결정 004, superseded) 값이다.
+canonical v3.1 은 에러 로그 자체가 없어 측정이 불가능하다.
 
 의존성은 없다. 순수 상수 모듈.
 """
@@ -124,6 +131,12 @@ GRADE_FAILURE_RATE_BY_ASSET_TYPE = {
 
 # 변별력이 확인되지 않은 등급. 현재 매핑에서는 없다.
 # 인접 등급 간 격차 13.0배 / 2.9배.
+#
+# 다만 "인접 등급과 다른가"와 "다른 조치를 유발하는가"는 별개다. 관찰 등급은
+# 기저율 대비 1.1배(CNC만 보면 0.9배로 기저보다 낮다)이고, 손익 분석에서는
+# 현재 알람 경계(0.75)에서 어떤 조치 시간으로도 성립하지 않는다.
+# 2단계 축소 권고의 근거는 docs/WEEK3_WATCH_GRADE_DECISION.md 에 있다.
+# 이 상수는 그 결정이 반영될 때까지 값을 바꾸지 않는다 — 화면 동작이 달라진다.
 GRADES_WITHOUT_DISCRIMINATION: set[str] = set()
 
 
